@@ -1,0 +1,8 @@
+FROM php:8.2-apache
+# Install PDO MySQL extensions and poppler-utils for PDF parsing
+RUN apt-get update && apt-get install -y \
+    poppler-utils \
+    default-mysql-client \
+    && docker-php-ext-install pdo pdo_mysql
+# Enable Apache mod_rewrite
+RUN a2enmod rewrite

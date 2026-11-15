@@ -1,0 +1,7 @@
+FROM python:3.10-slim
+WORKDIR /app
+# Install Flask and sentence-transformers
+RUN pip install flask sentence-transformers
+COPY llm_api.py .
+# The model downloads automatically on first run
+CMD ["python", "llm_api.py"]

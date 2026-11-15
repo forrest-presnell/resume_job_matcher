@@ -1,0 +1,12 @@
+Requirements:
+- Docker
+- Command-line access
+
+1. Download the repository.
+2. In the command-line, navigate to the downloaded repository.
+3. In the file ./src/index.php, replace "your_email@example.com" and "YOUR_API_KEY_HERE" with the appropriate USAJOBS developer API credentials.
+4. Run the command `docker-compose up --build -d`.
+5. Open a web browser and navigate to http://localhost:8080.
+6. When ready to shutdown the web app, run the command `docker-compose down`.
+
+Note: Subsequent initializations only require `docker-compose up`.

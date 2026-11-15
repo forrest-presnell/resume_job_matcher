@@ -1,0 +1,3 @@
+PHP does not interface directly with the all-MiniLM-L6-v2 model, so we've implemented a Python Flask web service to interface with the model
+
+Rather than hosting directly on an Ubuntu no-GUI OS, we've implemented this with Docker for portability.
