@@ -37,7 +37,7 @@ API credentials and database configuration are never hardcoded in source files o
 1. Clone the repository:
 
    ```bash
-   git clone <[YOUR_REPOSITORY_URL](https://github.com/forrest-presnell/resume_job_matcher)>
+   git clone https://github.com/forrest-presnell/resume_job_matcher
    cd resume-job-matcher
    ```
 
