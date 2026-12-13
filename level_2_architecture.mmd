@@ -1,0 +1,43 @@
+flowchart TD
+    Client["User Client"]
+
+    subgraph DockerEnv["Docker Compose Environment"]
+        subgraph ApachePHP["Apache Web Server w/ PHP"]
+            ReqHandler["Request Handler\n(index.php)"]
+            AuthChecker["Authentication Checker"]
+            ResumeHandler["Resume Handler\n(w/ pdftotext)"]
+            JobHandler["Job Postings Handler"]
+            SemComparer["Semantic Comparer"]
+        end
+
+        DB[("MySQL DB\n(Users, Resumes, Jobs)")]
+        LLMService["Python LLM Microservice\n(all-MiniLM-L6-v2)"]
+    end
+
+    USAJobsAPI["USAJobs API"]
+
+    %% Client interactions (Split into two separate arrows)
+    Client --> |Login Data, PDF, Search Criteria| ReqHandler
+    ReqHandler --> |Web Page, Job Matches, Error Messages| Client
+
+    %% Request Handler routing (Strict Hub and Spoke)
+    ReqHandler <--> |Credentials / Auth Status| AuthChecker
+    ReqHandler <--> |PDF File / Resume Semantic Value| ResumeHandler
+    ReqHandler <--> |Search Criteria / Job Semantic Values| JobHandler
+    ReqHandler <--> |Semantic Values / Ranked Results| SemComparer
+
+    %% Authentication
+    AuthChecker --> |Fetch Hash by Username| DB
+    DB --> |Stored Password Hash| AuthChecker
+
+    %% Resume Handling
+    ResumeHandler --> |Read/Write Resume Hash & Semantic Value| DB
+    ResumeHandler --> |HTTP POST: Extracted Resume Text| LLMService
+    LLMService --> |JSON: Resume Semantic Value| ResumeHandler
+
+    %% Job Postings Handling
+    JobHandler --> |"Search Criteria (Keyword, Location)"| USAJobsAPI
+    USAJobsAPI --> |Job Postings JSON| JobHandler
+    JobHandler --> |Read/Write Job Hashes & Semantic Values| DB
+    JobHandler --> |HTTP POST: Job Summary Text| LLMService
+    LLMService --> |JSON: Job Semantic Values| JobHandler

@@ -1,0 +1,22 @@
+flowchart TD
+    Client["User Client\n(Laptop/Browser)"]
+
+    subgraph Docker["Docker Compose Environment"]
+        WebServer["Apache Web Server w/ PHP\n(Web Container)"]
+        DB[("MySQL Database\n(DB Container)")]
+        LLM["Python Flask API\nall-MiniLM-L6-v2\n(LLM Container)"]
+    end
+
+    USAJobs["USAJobs APIs"]
+
+    Client -- "Login Credentials (User/Pass)\nSubmit PDF Resume\nSearch Criteria (Keyword, Location)" --> WebServer
+    WebServer -- "Authentication Status\nReturn Job Postings" --> Client
+
+    WebServer -- "Read: Hashes, Auth, Semantic Values\nWrite: Users, Hashes, Semantic Values" --> DB
+    DB -- "Success/Failure\nQuery Results" --> WebServer
+
+    WebServer -- "HTTP POST: Resume/Job Text" --> LLM
+    LLM -- "JSON: Semantic Values (Embeddings)" --> WebServer
+
+    WebServer -- "Query Parameters\n(Keyword, LocationName, Pagination)" --> USAJobs
+    USAJobs -- "Job Postings JSON" --> WebServer
