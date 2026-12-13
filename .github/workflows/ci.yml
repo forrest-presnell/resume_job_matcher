@@ -1,0 +1,54 @@
+name: CI Test Suite
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  php-tests:
+    name: PHPUnit Tests (PHP 8.2)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: curl, json, pdo, mbstring
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Lint PHP source and test files
+        run: find src public tests -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Run PHPUnit test suite
+        run: vendor/bin/phpunit --testdox
+
+  python-tests:
+    name: Pytest LLM Microservice Tests (Python 3.10)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install lightweight test dependencies
+        run: pip install flask pytest
+
+      - name: Run mocked Flask embedding API tests
+        run: pytest -v tests/python/

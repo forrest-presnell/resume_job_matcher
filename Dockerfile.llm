@@ -1,0 +1,13 @@
+FROM python:3.10-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY llm_api.py .
+
+EXPOSE 5000
+
+# The all-MiniLM-L6-v2 model downloads automatically on first run
+CMD ["python", "llm_api.py"]

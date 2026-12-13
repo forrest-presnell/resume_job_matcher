@@ -1,0 +1,20 @@
+# Environment secrets (NEVER commit real API keys or passwords)
+.env
+
+# Composer & PHPUnit
+/vendor/
+.phpunit.result.cache
+.phpunit.cache/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

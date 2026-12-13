@@ -1,0 +1,28 @@
+# Use this file to pull pre-built images directly from Docker Hub.
+# Replace YOUR_DOCKERHUB_USERNAME with your Docker Hub username before running:
+#   docker compose -f docker-compose.hub.yml pull
+#   docker compose -f docker-compose.hub.yml up -d
+
+services:
+  web:
+    image: forrestpresnellstudent/resume-job-matcher-web:latest
+    ports:
+      - "8080:80"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - llm
+
+  llm:
+    image: forrestpresnellstudent/resume-job-matcher-llm:latest
+    ports:
+      - "5000:5000"
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-job_matcher}
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql

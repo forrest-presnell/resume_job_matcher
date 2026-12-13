@@ -1,0 +1,13 @@
+.git
+.gitignore
+.github
+.env
+vendor
+tests
+docs
+__pycache__
+.pytest_cache
+.phpunit.cache
+*.zip
+README.md
+REFACTORING.md

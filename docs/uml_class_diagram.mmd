@@ -1,0 +1,171 @@
+classDiagram
+    direction TB
+
+    %% =========================
+    %% Interfaces (DIP Abstractions)
+    %% =========================
+    class UserRepositoryInterface {
+        <<interface>>
+        +findByUsername(username: string) array
+        +create(username: string, passwordHash: string) int
+    }
+
+    class ResumeRepositoryInterface {
+        <<interface>>
+        +findEmbeddingByHash(textHash: string) array
+        +save(userId: int, textHash: string, embedding: array) void
+    }
+
+    class JobRepositoryInterface {
+        <<interface>>
+        +findEmbeddingByHash(hash: string) array
+        +save(hash: string, job: JobPosting, embedding: array) void
+    }
+
+    class ResumeExtractorInterface {
+        <<interface>>
+        +extractText(filePath: string) string
+    }
+
+    class JobSourceInterface {
+        <<interface>>
+        +searchJobs(keyword: string, location: string) array
+    }
+
+    class EmbeddingServiceInterface {
+        <<interface>>
+        +embed(text: string) array
+    }
+
+    class SimilarityCalculatorInterface {
+        <<interface>>
+        +calculate(vecA: array, vecB: array) float
+    }
+
+    %% =========================
+    %% High-Level Services & Config
+    %% =========================
+    class EnvLoader {
+        +load(filePath: string, overwrite: bool)$ void
+        -stripQuotes(value: string)$ string
+    }
+
+    class AppConfig {
+        +string usajobsEmail
+        +string usajobsApiKey
+        +string dbHost
+        +string dbName
+        +string dbUser
+        +string dbPassword
+        +string llmApiUrl
+        +int resultsPerPage
+        +int maxResultsToDisplay
+        +fromEnvironment()$ AppConfig
+        +getDsn() string
+        +hasUsaJobsCredentials() bool
+    }
+
+    class AuthService {
+        -UserRepositoryInterface userRepository
+        +register(username: string, password: string) array
+        +authenticate(username: string, password: string) int
+    }
+
+    class JobMatcherService {
+        -ResumeExtractorInterface resumeExtractor
+        -ResumeRepositoryInterface resumeRepository
+        -JobSourceInterface jobSource
+        -JobRepositoryInterface jobRepository
+        -EmbeddingServiceInterface embeddingService
+        -SimilarityCalculatorInterface similarityCalculator
+        -int maxResultsToDisplay
+        +matchJobs(userId: int, resumeFilePath: string, keyword: string, location: string) array
+    }
+
+    %% =========================
+    %% Domain Value Objects
+    %% =========================
+    class JobPosting {
+        +string title
+        +string organization
+        +string location
+        +string url
+        +string summary
+        +getSemanticText() string
+        +getContentHash() string
+    }
+
+    class JobMatch {
+        +JobPosting job
+        +float score
+        +getPercentage(precision: int) float
+        +toArray() array
+    }
+
+    %% =========================
+    %% Concrete Low-Level Implementations
+    %% =========================
+    class MySqlUserRepository {
+        -PDO pdo
+        +findByUsername(username: string) array
+        +create(username: string, passwordHash: string) int
+    }
+
+    class MySqlResumeRepository {
+        -PDO pdo
+        +findEmbeddingByHash(textHash: string) array
+        +save(userId: int, textHash: string, embedding: array) void
+    }
+
+    class MySqlJobRepository {
+        -PDO pdo
+        +findEmbeddingByHash(hash: string) array
+        +save(hash: string, job: JobPosting, embedding: array) void
+    }
+
+    class PdfResumeExtractor {
+        +extractText(filePath: string) string
+    }
+
+    class UsaJobsClient {
+        -string apiEmail
+        -string apiKey
+        -int resultsPerPage
+        -int timeoutSeconds
+        +searchJobs(keyword: string, location: string) array
+        -fetchPage(url: string) array
+    }
+
+    class LlmEmbeddingClient {
+        -string endpointUrl
+        -int timeoutSeconds
+        +embed(text: string) array
+    }
+
+    class CosineSimilarityCalculator {
+        +calculate(vecA: array, vecB: array) float
+    }
+
+    %% =========================
+    %% Relationships
+    %% =========================
+    MySqlUserRepository ..|> UserRepositoryInterface : implements
+    MySqlResumeRepository ..|> ResumeRepositoryInterface : implements
+    MySqlJobRepository ..|> JobRepositoryInterface : implements
+    PdfResumeExtractor ..|> ResumeExtractorInterface : implements
+    UsaJobsClient ..|> JobSourceInterface : implements
+    LlmEmbeddingClient ..|> EmbeddingServiceInterface : implements
+    CosineSimilarityCalculator ..|> SimilarityCalculatorInterface : implements
+
+    AuthService --> UserRepositoryInterface : depends on
+    JobMatcherService --> ResumeExtractorInterface : depends on
+    JobMatcherService --> ResumeRepositoryInterface : depends on
+    JobMatcherService --> JobSourceInterface : depends on
+    JobMatcherService --> JobRepositoryInterface : depends on
+    JobMatcherService --> EmbeddingServiceInterface : depends on
+    JobMatcherService --> SimilarityCalculatorInterface : depends on
+
+    JobMatch o-- JobPosting : wraps
+    UsaJobsClient ..> JobPosting : creates
+    JobMatcherService ..> JobMatch : creates
+    AppConfig ..> EnvLoader : reads env loaded by

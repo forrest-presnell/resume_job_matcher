@@ -1,0 +1,95 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant Controller as public/index.php
+    participant Matcher as JobMatcherService
+    participant PDF as PdfResumeExtractor
+    participant ResumeRepo as MySqlResumeRepository
+    participant LLM as LlmEmbeddingClient
+    participant FlaskAPI as Flask LLM Service (all-MiniLM-L6-v2)
+    participant UsaJobs as UsaJobsClient
+    participant ExternalAPI as USAJOBS API
+    participant JobRepo as MySqlJobRepository
+    participant Calc as CosineSimilarityCalculator
+
+    User->>Controller: POST /index.php (action=upload, PDF resume, keyword, location)
+    activate Controller
+
+    Controller->>Matcher: matchJobs(userId, tmpFilePath, keyword, location)
+    activate Matcher
+
+    Matcher->>PDF: extractText(tmpFilePath)
+    activate PDF
+    PDF-->>Matcher: resumeText
+    deactivate PDF
+
+    Note over Matcher: Compute SHA-256 resumeHash
+
+    Matcher->>ResumeRepo: findEmbeddingByHash(resumeHash)
+    activate ResumeRepo
+    ResumeRepo-->>Matcher: cachedEmbedding or null
+    deactivate ResumeRepo
+
+    alt Resume Cache Miss (embedding is null)
+        Matcher->>LLM: embed(resumeText)
+        activate LLM
+        LLM->>FlaskAPI: POST /embed {texts: [resumeText]}
+        activate FlaskAPI
+        FlaskAPI-->>LLM: 200 OK {embeddings: [vector]}
+        deactivate FlaskAPI
+        LLM-->>Matcher: resumeEmbedding
+        deactivate LLM
+
+        Matcher->>ResumeRepo: save(userId, resumeHash, resumeEmbedding)
+        activate ResumeRepo
+        ResumeRepo-->>Matcher: saved
+        deactivate ResumeRepo
+    end
+
+    Matcher->>UsaJobs: searchJobs(keyword, location)
+    activate UsaJobs
+    loop Paginated Results (500 per page)
+        UsaJobs->>ExternalAPI: GET /api/search?Keyword&LocationName&Page
+        activate ExternalAPI
+        ExternalAPI-->>UsaJobs: 200 OK JSON SearchResultItems
+        deactivate ExternalAPI
+    end
+    UsaJobs-->>Matcher: JobPosting[]
+    deactivate UsaJobs
+
+    loop For Each JobPosting
+        Note over Matcher: Compute jobHash = job.getContentHash()
+        Matcher->>JobRepo: findEmbeddingByHash(jobHash)
+        activate JobRepo
+        JobRepo-->>Matcher: jobEmbedding or null
+        deactivate JobRepo
+
+        alt Job Cache Miss (embedding is null)
+            Matcher->>LLM: embed(job.getSemanticText())
+            activate LLM
+            LLM->>FlaskAPI: POST /embed {texts: [jobText]}
+            activate FlaskAPI
+            FlaskAPI-->>LLM: 200 OK {embeddings: [vector]}
+            deactivate FlaskAPI
+            LLM-->>Matcher: jobEmbedding
+            deactivate LLM
+
+            Matcher->>JobRepo: save(jobHash, job, jobEmbedding)
+            activate JobRepo
+            JobRepo-->>Matcher: saved
+            deactivate JobRepo
+        end
+
+        Matcher->>Calc: calculate(resumeEmbedding, jobEmbedding)
+        activate Calc
+        Calc-->>Matcher: cosineScore
+        deactivate Calc
+    end
+
+    Note over Matcher: Sort JobMatch[] descending & slice top N results
+
+    Matcher-->>Controller: top JobMatch[]
+    deactivate Matcher
+
+    Controller-->>User: 302 Redirect -> Render HTML Top Job Matches
+    deactivate Controller

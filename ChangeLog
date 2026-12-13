@@ -1,0 +1,10 @@
+CS325 Resume-to-Job Matcher — ChangeLog
+
+=== Project 2 Refactoring ===
+- Refactored monolithic procedural src/index.php into PSR-4 object-oriented classes following Single Responsibility Principle (SRP) and Dependency Inversion Principle (DIP).
+- Moved USAJOBS API email, API key, database credentials, and LLM endpoint out of source code into environment variables (.env) with .env.example template, .gitignore, and .dockerignore.
+- Moved public entry points to public/index.php and public/logout.php to isolate application classes and vendor/ outside Apache's DocumentRoot.
+- Updated Dockerfile (web) to bundle Composer autoloading and application source so the image can be pulled and run directly from Docker Hub; added docker-compose.hub.yml.
+- Refactored llm_api.py with create_app() factory and /health endpoint to enable dependency-injected unit testing without loading model weights in CI.
+- Added 34 automated unit tests (29 PHPUnit tests with custom Mock classes + 5 Pytest tests) and GitHub Actions CI workflow (.github/workflows/ci.yml).
+- Added Mermaid UML Class Diagram and UML Sequence Diagram under docs/, plus comprehensive README.md and REFACTORING.md documentation.
